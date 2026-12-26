@@ -93,12 +93,12 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
    - `https://raw.githubusercontent.com/gan1sjjs/nai-/main/carpool-monitor/carpool-remind.user.js`
    - `https://cdn.jsdelivr.net/gh/gan1sjjs/nai-@main/carpool-monitor/carpool-remind.user.js`（国内打不开 raw 时用这个）
 4. 用这个浏览器登录 `nai.pkppkq.bond`，打开 `/discord` 拼车页
-5. 页面右下角点「开启拼车提醒」，允许通知权限
+5. 页面右下角点「开启拼车提醒」
 6. 页面挂着别关；把浏览器加进系统电池白名单 / 允许后台运行，关掉省电优化
 
-脚本每 60 秒拉一次车头招募接口，发现新拼车就保持屏幕常亮 + 浏览器通知 + 响铃 + 振动 + 页内红条提示，见过的 id 存在 localStorage，刷新不重复报。第一次打开时已有的拼车只记基线、不提醒。
+脚本每 60 秒拉一次车头招募接口，发现新拼车就震动提醒（无声、不亮屏），同时页内红条提示，见过的 id 存在 localStorage，刷新不重复报。第一次打开时已有的拼车只记基线、不提醒。
 
-提醒全靠页面本身，不带任何第三方推送服务。安卓 Chrome 内核的浏览器不一定弹得出系统通知，所以脚本还会用屏幕常亮（Wake Lock）、Web Audio 响铃和振动兜底；页面需要保持在前台。
+不带任何第三方推送服务，只靠页面自己。**息屏/切后台时浏览器会冻结页面、忽略 `navigator.vibrate`**，想要息屏也能提醒得走原生 App 或推送通道。
 
 注意：手机浏览器后台会节流，系统杀进程或冻结标签页时会漏提醒；想 24 小时稳就还是用电脑版或云端跑。
 
