@@ -91,6 +91,7 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
 2. 装 Tampermonkey（篡改猴）扩展
 3. 装脚本：Tampermonkey 新建脚本，把 `carpool-remind.user.js` 全文粘进去保存；或在浏览器打开下面地址自动唤起安装
    - `https://raw.githubusercontent.com/gan1sjjs/nai-/main/carpool-monitor/carpool-remind.user.js`
+   - `https://cdn.jsdelivr.net/gh/gan1sjjs/nai-@main/carpool-monitor/carpool-remind.user.js`（国内打不开 raw 时用这个）
 4. 用这个浏览器登录 `nai.pkppkq.bond`，打开 `/discord` 拼车页
 5. 页面右下角点「开启拼车通知」，允许通知权限
 6. 页面挂着别关；把浏览器加进系统电池白名单 / 允许后台运行，关掉省电优化
