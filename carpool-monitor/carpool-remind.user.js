@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.8.0
-// @description  每 60 秒查一次车头招募，有新拼车就屏幕常亮 + 浏览器通知 + 响铃 + 振动
+// @version      1.9.0
+// @description  每 60 秒查一次车头招募，有新拼车就震动提醒（无声、不亮屏）
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
 // @grant        none
@@ -57,56 +57,13 @@
     setTimeout(function () { el.remove(); }, 30000);
   }
 
-  var audioCtx = null;
-  function unlockAudio() {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    } catch (e) {}
+  function vibrateAlert() {
+    try { navigator.vibrate([600, 200, 600, 200, 600]); } catch (e) {}
   }
-
-  function alarm() {
-    unlockAudio();
-    if (!audioCtx) return;
-    try {
-      var now = audioCtx.currentTime;
-      for (var i = 0; i < 6; i++) {
-        var o = audioCtx.createOscillator();
-        var g = audioCtx.createGain();
-        o.type = 'square';
-        o.frequency.value = 980;
-        g.gain.setValueAtTime(0, now + i * 0.6);
-        g.gain.linearRampToValueAtTime(0.5, now + i * 0.6 + 0.02);
-        g.gain.linearRampToValueAtTime(0, now + i * 0.6 + 0.35);
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start(now + i * 0.6);
-        o.stop(now + i * 0.6 + 0.4);
-      }
-    } catch (e) {}
-  }
-
-  var wakeLock = null;
-  function acquireWakeLock() {
-    try {
-      if (navigator.wakeLock && (!wakeLock || wakeLock.released)) {
-        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
-      }
-    } catch (e) {}
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) acquireWakeLock();
-  });
 
   function notify(id, text) {
-    acquireWakeLock();
-    if (window.Notification && Notification.permission === 'granted') {
-      try { new Notification('拼车监控', { body: text, tag: 'carpool-' + id, requireInteraction: true }); } catch (e) {}
-    }
+    vibrateAlert();
     toast(text);
-    try { navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) {}
-    alarm();
   }
 
   function poll() {
@@ -143,18 +100,10 @@
     btn.style.cssText = 'position:fixed;right:12px;bottom:14px;z-index:99999;padding:10px 14px;border-radius:20px;border:0;background:#3b82f6;color:#fff;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
     btn.textContent = '开启拼车提醒';
     btn.onclick = function () {
-      unlockAudio();
-      acquireWakeLock();
       btn.textContent = '提醒已开启';
       btn.style.background = '#16a34a';
-      if (window.Notification && Notification.permission === 'default') {
-        Notification.requestPermission().then(function (p) {
-          if (p === 'granted') {
-            try { new Notification('拼车监控', { body: '通知已开启，有新拼车会响铃提醒' }); } catch (e) {}
-          }
-        });
-      }
-      toast('提醒已开启：页面保持前台，屏幕会尽量常亮');
+      try { navigator.vibrate([200]); } catch (e) {}
+      toast('提醒已开启：有新拼车会震动');
     };
     document.body.appendChild(btn);
   }
