@@ -83,18 +83,6 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
 ```
 
 
-## 手机 / 安卓使用
-
-手机端不用跑电脑那套（Chrome + QQ 桥），装个支持油猴脚本的浏览器就行：
-
-1. 安卓装 **Kiwi Browser**（或 Firefox 安卓版），安装 **Tampermonkey** 扩展
-2. 打开 `拼车监控-手机版.user.js`，Tampermonkey 会提示安装
-3. 用这个浏览器登录 nai.pkppkq.bond，打开 Discord 页面
-4. 页面右下角点「开启拼车通知」，允许浏览器通知
-5. 页面挂着别关，有新拼车会弹通知 + 页内提示
-
-说明：手机版只做「页面内轮询 + 浏览器通知」，不需要 QQ 桥；后台被系统杀掉或浏览器冻结标签页时会漏提醒，所以推荐还是用电脑版 + QQ 推送。
-
 ## 常见问题
 
 - **没收到消息**：检查 `target_qq` 是否填对、QQ 桥窗口是否还在、WebUI 里 OneBot 是否已连、`onebot_token` 两边是否一致
