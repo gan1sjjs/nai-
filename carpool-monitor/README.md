@@ -83,6 +83,22 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
 ```
 
 
+## 手机 / 安卓使用（不用电脑）
+
+手机端不需要 Chrome、Python 和 QQ 桥，装个支持油猴脚本的浏览器就行。
+
+1. 安卓装带扩展的浏览器：狐猴浏览器 / Mises / Kiwi（任选）
+2. 装 Tampermonkey（篡改猴）扩展
+3. 装脚本：Tampermonkey 新建脚本，把 `carpool-remind.user.js` 全文粘进去保存；或在浏览器打开下面地址自动唤起安装
+   - `https://raw.githubusercontent.com/gan1sjjs/nai-/main/carpool-monitor/carpool-remind.user.js`
+4. 用这个浏览器登录 `nai.pkppkq.bond`，打开 `/discord` 拼车页
+5. 页面右下角点「开启拼车通知」，允许通知权限
+6. 页面挂着别关；把浏览器加进系统电池白名单 / 允许后台运行，关掉省电优化
+
+脚本每 60 秒拉一次车头招募接口，发现新拼车弹系统通知 + 响铃 + 振动，见过的 id 存在 localStorage，刷新不重复报。
+
+注意：手机浏览器后台会节流，系统杀进程或冻结标签页时会漏提醒；想 24 小时稳就还是用电脑版或云端跑。
+
 ## 常见问题
 
 - **没收到消息**：检查 `target_qq` 是否填对、QQ 桥窗口是否还在、WebUI 里 OneBot 是否已连、`onebot_token` 两边是否一致
