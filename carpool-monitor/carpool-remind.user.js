@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.2.0
-// @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就系统通知 + 推送 + 响铃 + 振动
+// @version      1.3.0
+// @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就系统通知 + 推送（微信/ntfy/飞书等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
@@ -109,6 +109,12 @@
     var url = '';
     try { url = (localStorage.getItem(PUSH_KEY) || '').trim(); } catch (e) {}
     if (!url) return Promise.resolve(0);
+    if (/pushplus\.plus/i.test(url) || /^[0-9a-f]{32}$/i.test(url)) {
+      var tok = url;
+      var m = url.match(/[?&]token=([^&]+)/);
+      if (m) tok = m[1];
+      return httpPost('https://www.pushplus.plus/send', JSON.stringify({ token: tok, title: '拼车新单', content: text, template: 'txt' }), { 'Content-Type': 'application/json' });
+    }
     if (/feishu|larksuite/i.test(url)) {
       return httpPost(url, JSON.stringify({ msg_type: 'text', content: { text: text } }), { 'Content-Type': 'application/json' });
     }
@@ -196,7 +202,7 @@
     btn2.style.cssText = 'padding:8px 12px;border-radius:20px;border:0;background:#6b7280;color:#fff;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
     btn2.onclick = function () {
       var cur = localStorage.getItem(PUSH_KEY) || '';
-      var v = window.prompt('粘贴推送地址：ntfy 主题链接（如 https://ntfy.sh/自定主题），或飞书 / 钉钉 / 企业微信群机器人 webhook；留空保存＝关闭推送', cur);
+      var v = window.prompt('粘贴推送地址/令牌：PushPlus token（微信推送）｜ntfy 主题链接｜飞书 / 钉钉 / 企业微信群机器人 webhook；留空保存＝关闭推送', cur);
       if (v === null) return;
       v = v.trim();
       if (v) {
