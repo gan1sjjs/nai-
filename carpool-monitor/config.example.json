@@ -1,0 +1,8 @@
+{
+  "cdp_list": "http://127.0.0.1:9222/json/list",
+  "onebot_ws": "ws://127.0.0.1:3001",
+  "onebot_token": "monitor-token-change-me",
+  "target_qq": 0,
+  "poll_interval": 60.0,
+  "log_file": "monitor.log"
+}
