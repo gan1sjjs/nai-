@@ -6,7 +6,7 @@
 3. 装 Chrome 或 Edge 浏览器（有 Chrome 就用 Chrome，没装自动用 Edge）。
 4. 装 QQ 客户端（NTQQ）并登录你要拿来发消息的那个 QQ 号（QQ 桥要接入 QQ 进程）。
 5. 一个能登录 nai.pkppkq.bond 的 Discord 账号（需在指定服务器里）。
-6. 下载 SnowLuma（https://github.com/SnowLuma/SnowLuma/releases），解压到本目录的 qq桥/SnowLuma（本仓库不打包 QQ 桥）。
+6. 完整包已内置 QQ 桥（qq桥/SnowLuma），不用另外下载；源码方式则把 SnowLuma 放到 qq桥/SnowLuma。
 
 二、一键安装
 双击「一键安装.bat」，自动装 websockets 并检查 Node。

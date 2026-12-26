@@ -36,14 +36,14 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
 | Chrome 或 Edge | 监控浏览器，有 Chrome 优先用 Chrome |
 | QQ 客户端（NTQQ） | 并登录你要用来**发消息**的 QQ 号 |
 | Discord 账号 | 能登录 nai.pkppkq.bond 的 Discord，需在指定服务器内 |
-| [SnowLuma](https://github.com/SnowLuma/SnowLuma) | QQ 桥，需自行放到 `qq桥/SnowLuma`（见下） |
+| SnowLuma QQ 桥 | 见本项目 Releases 的完整包（已内置 `qq桥/SnowLuma`） |
 
-> QQ 桥体积较大且是第三方项目，本仓库不包含它。请从 [SnowLuma 发布页](https://github.com/SnowLuma/SnowLuma/releases) 下载后解压到 `qq桥/SnowLuma/`（保证 `qq桥/SnowLuma/dist/index.mjs` 存在）。
+> QQ 桥体积较大且是第三方项目，本仓库不包含它。请到 Releases 下载「拼车监控工具-便携版-完整包.zip」，里面已经内置 `qq桥/SnowLuma`。
 
 ## 快速开始
 
 1. 下载/克隆本仓库到任意目录
-2. 把 SnowLuma 解压到 `qq桥/SnowLuma/`
+2. 用完整包的话这步可跳过；源码方式则把 SnowLuma 的 `dist`、`config`、`start-snowluma.bat` 等放到 `qq桥/SnowLuma/`
 3. 双击 `一键安装.bat`（装 websockets、检查 Node，首次会自动生成 `config.json`）
 4. 双击 `设置接收QQ.bat`，填**接收推送**的 QQ 号（监控开着会自动重启生效）
 5. 双击 `启动QQ桥.bat`，浏览器打开 `http://localhost:5099`，用黑窗口里打印的初始密码登录 WebUI，接入 QQ 进程并登录**发消息**的 QQ 号
