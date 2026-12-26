@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.4.1
+// @version      1.5.0
 // @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就推送（微信/飞书/钉钉等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
@@ -152,11 +152,24 @@
       });
     }
 
+    // 飞书群机器人：站点允许跨域，直接 fetch 即可（失败再走 GM 兜底）
+    if (/feishu|larksuite/i.test(url)) {
+      var fsData = JSON.stringify({ msg_type: 'text', content: { text: text } });
+      return plainFetch(url, fsData, { 'Content-Type': 'application/json' }).then(function (r) {
+        if (r.status === 0) return httpPost(url, fsData, { 'Content-Type': 'application/json' });
+        return r;
+      }).then(function (r) {
+        var j = null;
+        try { j = JSON.parse(r.text); } catch (e) {}
+        if (j && (j.code === 0 || j.StatusCode === 0)) return { ok: true, msg: '飞书推送已发送' };
+        if (j) return { ok: false, msg: '飞书返回：' + (j.code != null ? j.code : j.StatusCode) + ' ' + (j.msg || j.StatusMessage || '') };
+        return { ok: false, msg: '飞书请求失败（HTTP ' + r.status + '）' };
+      });
+    }
+
     var h = { 'Content-Type': 'application/json' };
     var data;
-    if (/feishu|larksuite/i.test(url)) {
-      data = JSON.stringify({ msg_type: 'text', content: { text: text } });
-    } else if (/dingtalk/i.test(url)) {
+    if (/dingtalk/i.test(url)) {
       data = JSON.stringify({ msgtype: 'text', text: { content: text } });
     } else if (/qyapi\.weixin|wecom/i.test(url)) {
       data = JSON.stringify({ msgtype: 'text', text: { content: text } });
