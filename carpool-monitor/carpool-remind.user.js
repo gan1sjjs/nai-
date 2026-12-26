@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.3.0
-// @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就系统通知 + 推送（微信/ntfy/飞书等）+ 响铃 + 振动
+// @version      1.4.0
+// @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就推送（微信/飞书/钉钉等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
@@ -82,6 +82,7 @@
 
   function httpPost(url, body, headers) {
     return new Promise(function (resolve) {
+      function done(st, txt) { resolve({ status: st || 0, text: txt || '' }); }
       if (typeof GM_xmlhttpRequest === 'function') {
         try {
           GM_xmlhttpRequest({
@@ -90,44 +91,74 @@
             headers: headers || {},
             data: body,
             timeout: 15000,
-            onload: function (r) { resolve(r.status || 0); },
-            onerror: function () { resolve(0); },
-            ontimeout: function () { resolve(0); }
+            onload: function (r) { done(r.status, r.responseText); },
+            onerror: function () { done(0, ''); },
+            ontimeout: function () { done(0, ''); }
           });
           return;
         } catch (e) {}
       }
       try {
         fetch(url, { method: 'POST', headers: headers || {}, body: body })
-          .then(function (r) { resolve(r.status); })
-          .catch(function () { resolve(0); });
-      } catch (e) { resolve(0); }
+          .then(function (r) { return r.text().then(function (t) { done(r.status, t); }); })
+          .catch(function () { done(0, ''); });
+      } catch (e) { done(0, ''); }
     });
+  }
+
+  function plainFetch(url, body, headers) {
+    try {
+      return fetch(url, { method: 'POST', headers: headers || {}, body: body })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); })
+        .catch(function () { return { status: 0, text: '' }; });
+    } catch (e) { return Promise.resolve({ status: 0, text: '' }); }
   }
 
   function push(text) {
     var url = '';
     try { url = (localStorage.getItem(PUSH_KEY) || '').trim(); } catch (e) {}
-    if (!url) return Promise.resolve(0);
+    if (!url) return Promise.resolve({ ok: false, msg: '还没设置推送地址' });
+
+    // PushPlus：微信推送。站点允许从拼车页直接跨域 POST，不需要 GM 授权
     if (/pushplus\.plus/i.test(url) || /^[0-9a-f]{32}$/i.test(url)) {
       var tok = url;
       var m = url.match(/[?&]token=([^&]+)/);
       if (m) tok = m[1];
-      return httpPost('https://www.pushplus.plus/send', JSON.stringify({ token: tok, title: '拼车新单', content: text, template: 'txt' }), { 'Content-Type': 'application/json' });
+      var body = JSON.stringify({ token: tok, title: '拼车新单', content: text, template: 'txt' });
+      return plainFetch('https://www.pushplus.plus/send', body, { 'Content-Type': 'application/json' }).then(function (r) {
+        var j = null;
+        try { j = JSON.parse(r.text); } catch (e) {}
+        if (j && j.code === 200) return { ok: true, msg: '微信推送已发送' };
+        if (j) return { ok: false, msg: 'PushPlus 返回：' + (j.code || '') + ' ' + (j.msg || '') };
+        return { ok: false, msg: 'PushPlus 请求失败（HTTP ' + r.status + '）' };
+      });
     }
+
+    var h = { 'Content-Type': 'application/json' };
+    var data;
     if (/feishu|larksuite/i.test(url)) {
-      return httpPost(url, JSON.stringify({ msg_type: 'text', content: { text: text } }), { 'Content-Type': 'application/json' });
+      data = JSON.stringify({ msg_type: 'text', content: { text: text } });
+    } else if (/dingtalk/i.test(url)) {
+      data = JSON.stringify({ msgtype: 'text', text: { content: text } });
+    } else if (/qyapi\.weixin|wecom/i.test(url)) {
+      data = JSON.stringify({ msgtype: 'text', text: { content: text } });
+    } else if (/ntfy/i.test(url)) {
+      data = text;
+      h = { 'Priority': '5', 'Tags': 'rotating_light' };
+    } else {
+      data = text;
+      h = { 'Content-Type': 'text/plain;charset=utf-8' };
     }
-    if (/dingtalk/i.test(url)) {
-      return httpPost(url, JSON.stringify({ msgtype: 'text', text: { content: text } }), { 'Content-Type': 'application/json' });
-    }
-    if (/qyapi\.weixin|wecom/i.test(url)) {
-      return httpPost(url, JSON.stringify({ msgtype: 'text', text: { content: text } }), { 'Content-Type': 'application/json' });
-    }
-    if (/ntfy/i.test(url)) {
-      return httpPost(url, text, { 'Priority': '5', 'Tags': 'rotating_light' });
-    }
-    return httpPost(url, text, { 'Content-Type': 'text/plain;charset=utf-8' });
+    return httpPost(url, data, h).then(function (r) {
+      if (r.status >= 200 && r.status < 400) {
+        var j = null;
+        try { j = JSON.parse(r.text); } catch (e) {}
+        if (j && j.errcode && j.errcode !== 0) return { ok: false, msg: '推送返回错误：' + j.errcode + ' ' + (j.errmsg || '') };
+        if (j && j.code && j.code !== 200 && j.code !== 0) return { ok: false, msg: '推送返回错误：' + j.code + ' ' + (j.msg || j.message || '') };
+        return { ok: true, msg: '测试推送已发送（HTTP ' + r.status + '）' };
+      }
+      return { ok: false, msg: '推送失败：HTTP ' + r.status + '（网络不通或被拦截）' };
+    });
   }
 
   function notify(id, text) {
@@ -137,7 +168,9 @@
     toast(text);
     try { navigator.vibrate([300, 120, 300]); } catch (e) {}
     beep();
-    push(text);
+    push(text).then(function (r) {
+      if (!r.ok) toast('推送没成功：' + r.msg);
+    });
   }
 
   function poll() {
@@ -189,7 +222,6 @@
         if (p === 'granted') {
           setBtn(btn, true);
           try { new Notification('拼车监控', { body: '通知已开启，有新拼车会在这里提醒' }); } catch (e) {}
-          if (/Android/i.test(navigator.userAgent)) toast('安卓浏览器弹不出系统通知的话，点「推送设置」填 ntfy 或飞书机器人地址');
         } else {
           btn.textContent = '通知被拒绝';
         }
@@ -202,14 +234,15 @@
     btn2.style.cssText = 'padding:8px 12px;border-radius:20px;border:0;background:#6b7280;color:#fff;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
     btn2.onclick = function () {
       var cur = localStorage.getItem(PUSH_KEY) || '';
-      var v = window.prompt('粘贴推送地址/令牌：PushPlus token（微信推送）｜ntfy 主题链接｜飞书 / 钉钉 / 企业微信群机器人 webhook；留空保存＝关闭推送', cur);
+      var v = window.prompt('粘贴推送地址/令牌：PushPlus token（微信推送）｜飞书 / 钉钉 / 企业微信群机器人 webhook｜ntfy 主题链接；留空保存＝关闭推送', cur);
       if (v === null) return;
       v = v.trim();
       if (v) {
         localStorage.setItem(PUSH_KEY, v);
         btn2.textContent = '推送已设置';
-        push('拼车监控测试：推送渠道已连通').then(function (st) {
-          toast(st >= 200 && st < 400 ? '测试推送已发送（' + st + '）' : '测试推送失败（' + st + '），检查地址或浏览器网络');
+        toast('正在发测试推送…');
+        push('拼车监控测试：推送渠道已连通').then(function (r) {
+          toast(r.ok ? '成功：' + r.msg : '失败：' + r.msg);
         });
       } else {
         localStorage.removeItem(PUSH_KEY);
