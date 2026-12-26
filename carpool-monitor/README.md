@@ -93,17 +93,12 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
    - `https://raw.githubusercontent.com/gan1sjjs/nai-/main/carpool-monitor/carpool-remind.user.js`
    - `https://cdn.jsdelivr.net/gh/gan1sjjs/nai-@main/carpool-monitor/carpool-remind.user.js`（国内打不开 raw 时用这个）
 4. 用这个浏览器登录 `nai.pkppkq.bond`，打开 `/discord` 拼车页
-5. 页面右下角点「开启拼车通知」，允许通知权限
+5. 页面右下角点「开启拼车提醒」，允许通知权限
 6. 页面挂着别关；把浏览器加进系统电池白名单 / 允许后台运行，关掉省电优化
 
-脚本每 60 秒拉一次车头招募接口，发现新拼车弹提示 + 响铃 + 振动 + 推送到你设置的渠道，见过的 id 存在 localStorage，刷新不重复报。第一次打开时已有的拼车只记基线、不提醒。
+脚本每 60 秒拉一次车头招募接口，发现新拼车就保持屏幕常亮 + 浏览器通知 + 响铃 + 振动 + 页内红条提示，见过的 id 存在 localStorage，刷新不重复报。第一次打开时已有的拼车只记基线、不提醒。
 
-**安卓推送**：安卓 Chrome 内核的浏览器不支持页面脚本直接弹系统通知（`new Notification` 在手机上不生效），所以推荐点页面右下角「推送设置」，填一个推送地址：
-- **PushPlus（微信推送）**：微信扫码登录 pushplus.plus，复制那串 32 位 token 填进去，消息会从微信服务号推过来
-- ntfy：手机装 ntfy App，订阅一个自定义主题，填 `https://ntfy.sh/你的主题`
-- 飞书：建个只有自己的群，加群机器人，填它的 webhook 地址
-- 钉钉 / 企业微信群机器人 webhook 也支持
-保存后会立即发一条测试推送，成功会显示状态码。
+提醒全靠页面本身，不带任何第三方推送服务。安卓 Chrome 内核的浏览器不一定弹得出系统通知，所以脚本还会用屏幕常亮（Wake Lock）、Web Audio 响铃和振动兜底；页面需要保持在前台。
 
 注意：手机浏览器后台会节流，系统杀进程或冻结标签页时会漏提醒；想 24 小时稳就还是用电脑版或云端跑。
 
