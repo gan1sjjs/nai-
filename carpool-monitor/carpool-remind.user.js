@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.6.0
+// @version      1.7.0
 // @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就推送（微信/飞书/钉钉等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
@@ -64,21 +64,47 @@
     setTimeout(function () { el.remove(); }, 15000);
   }
 
-  function beep() {
+  var audioCtx = null;
+  function unlockAudio() {
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      var ac = new Ctx();
-      var o = ac.createOscillator();
-      var g = ac.createGain();
-      o.type = 'sine';
-      o.frequency.value = 880;
-      g.gain.value = 0.2;
-      o.connect(g);
-      g.connect(ac.destination);
-      o.start();
-      setTimeout(function () { try { o.stop(); ac.close(); } catch (e) {} }, 700);
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
     } catch (e) {}
   }
+
+  function alarm() {
+    unlockAudio();
+    if (!audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      for (var i = 0; i < 4; i++) {
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.value = 980;
+        g.gain.setValueAtTime(0, now + i * 0.6);
+        g.gain.linearRampToValueAtTime(0.5, now + i * 0.6 + 0.02);
+        g.gain.linearRampToValueAtTime(0, now + i * 0.6 + 0.35);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + i * 0.6);
+        o.stop(now + i * 0.6 + 0.4);
+      }
+    } catch (e) {}
+  }
+
+  var wakeLock = null;
+  function acquireWakeLock() {
+    try {
+      if (navigator.wakeLock && (!wakeLock || wakeLock.released)) {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) acquireWakeLock();
+  });
 
   function httpPost(url, body, headers) {
     return new Promise(function (resolve) {
@@ -214,8 +240,8 @@
       try { new Notification('拼车监控', { body: text, tag: 'carpool-' + id, requireInteraction: true }); } catch (e) {}
     }
     toast(text);
-    try { navigator.vibrate([300, 120, 300]); } catch (e) {}
-    beep();
+    try { navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) {}
+    alarm();
     push(text).then(function (r) {
       if (!r.ok) toast('推送没成功：' + r.msg);
     });
@@ -264,8 +290,10 @@
     btn.style.cssText = 'padding:8px 12px;border-radius:20px;border:0;background:#3b82f6;color:#fff;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
     setBtn(btn, window.Notification && Notification.permission === 'granted');
     btn.onclick = function () {
-      if (!window.Notification) { alert('这个浏览器不支持通知，用旁边的推送设置'); return; }
-      if (Notification.permission === 'granted') { toast('通知已开启'); return; }
+      unlockAudio();
+      acquireWakeLock();
+      if (!window.Notification) { alert('这个浏览器不支持通知，页面会靠响铃+振动提醒'); return; }
+      if (Notification.permission === 'granted') { toast('通知已开启，页面保持前台别锁屏'); return; }
       Notification.requestPermission().then(function (p) {
         if (p === 'granted') {
           setBtn(btn, true);
