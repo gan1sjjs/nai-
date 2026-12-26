@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.4.0
+// @version      1.4.1
 // @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就推送（微信/飞书/钉钉等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
@@ -119,13 +119,31 @@
     try { url = (localStorage.getItem(PUSH_KEY) || '').trim(); } catch (e) {}
     if (!url) return Promise.resolve({ ok: false, msg: '还没设置推送地址' });
 
-    // PushPlus：微信推送。站点允许从拼车页直接跨域 POST，不需要 GM 授权
+    // PushPlus：微信推送。用 GET 传参（简单请求，不触发预检），失败再落 GM 请求兜底
     if (/pushplus\.plus/i.test(url) || /^[0-9a-f]{32}$/i.test(url)) {
       var tok = url;
       var m = url.match(/[?&]token=([^&]+)/);
       if (m) tok = m[1];
-      var body = JSON.stringify({ token: tok, title: '拼车新单', content: text, template: 'txt' });
-      return plainFetch('https://www.pushplus.plus/send', body, { 'Content-Type': 'application/json' }).then(function (r) {
+      var q = 'https://www.pushplus.plus/send?token=' + encodeURIComponent(tok) +
+        '&title=' + encodeURIComponent('拼车新单') +
+        '&content=' + encodeURIComponent(text) + '&template=txt';
+      var ppGet = function () {
+        return fetch(q, { method: 'GET', cache: 'no-store' }).then(function (r) {
+          return r.text().then(function (t) { return { status: r.status, text: t }; });
+        }).catch(function () {
+          return new Promise(function (resolve) {
+            if (typeof GM_xmlhttpRequest === 'function') {
+              GM_xmlhttpRequest({
+                method: 'GET', url: q, timeout: 15000,
+                onload: function (r) { resolve({ status: r.status, text: r.responseText }); },
+                onerror: function () { resolve({ status: 0, text: '' }); },
+                ontimeout: function () { resolve({ status: 0, text: '' }); }
+              });
+            } else { resolve({ status: 0, text: '' }); }
+          });
+        });
+      };
+      return ppGet().then(function (r) {
         var j = null;
         try { j = JSON.parse(r.text); } catch (e) {}
         if (j && j.code === 200) return { ok: true, msg: '微信推送已发送' };
