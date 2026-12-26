@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         拼车监控 · 手机版
 // @namespace    https://github.com/gan1sjjs/nai-
-// @version      1.5.0
+// @version      1.6.0
 // @description  在拼车页面里每 60 秒查一次车头招募，有新拼车就推送（微信/飞书/钉钉等）+ 响铃 + 振动
 // @match        https://nai.pkppkq.bond/*
 // @run-at       document-idle
@@ -167,6 +167,23 @@
       });
     }
 
+    // WxPusher：微信推送（免费）。格式 wxpusher|appToken|UID
+    if (/^wxpusher|wxpusher\.zjiecode\.com/i.test(url)) {
+      var rest = url.replace(/^wxpusher[\s:|：]*/i, '');
+      var parts = rest.split(/[|,\s]+/).filter(Boolean);
+      var appToken = parts[0] || '';
+      var uid = parts[1] || '';
+      return plainFetch('https://wxpusher.zjiecode.com/api/send/message', JSON.stringify({
+        appToken: appToken, content: text, summary: '拼车新单', contentType: 1, uids: [uid]
+      }), { 'Content-Type': 'application/json' }).then(function (r) {
+        var j = null;
+        try { j = JSON.parse(r.text); } catch (e) {}
+        if (j && j.code === 1000) return { ok: true, msg: 'WxPusher 微信推送已发送' };
+        if (j) return { ok: false, msg: 'WxPusher 返回：' + (j.code || '') + ' ' + (j.msg || '') };
+        return { ok: false, msg: 'WxPusher 请求失败（HTTP ' + r.status + '）' };
+      });
+    }
+
     var h = { 'Content-Type': 'application/json' };
     var data;
     if (/dingtalk/i.test(url)) {
@@ -265,7 +282,7 @@
     btn2.style.cssText = 'padding:8px 12px;border-radius:20px;border:0;background:#6b7280;color:#fff;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
     btn2.onclick = function () {
       var cur = localStorage.getItem(PUSH_KEY) || '';
-      var v = window.prompt('粘贴推送地址/令牌：PushPlus token（微信推送）｜飞书 / 钉钉 / 企业微信群机器人 webhook｜ntfy 主题链接；留空保存＝关闭推送', cur);
+      var v = window.prompt('粘贴推送地址/令牌：WxPusher（wxpusher|appToken|UID）｜飞书 / 钉钉 / 企业微信群机器人 webhook｜PushPlus token｜ntfy 链接；留空保存＝关闭推送', cur);
       if (v === null) return;
       v = v.trim();
       if (v) {
