@@ -99,6 +99,7 @@ OneBot WS(:3001) ── SnowLuma QQ 桥 ── QQ 私聊推送给 target_qq
 脚本每 60 秒拉一次车头招募接口，发现新拼车弹提示 + 响铃 + 振动 + 推送到你设置的渠道，见过的 id 存在 localStorage，刷新不重复报。第一次打开时已有的拼车只记基线、不提醒。
 
 **安卓推送**：安卓 Chrome 内核的浏览器不支持页面脚本直接弹系统通知（`new Notification` 在手机上不生效），所以推荐点页面右下角「推送设置」，填一个推送地址：
+- **PushPlus（微信推送）**：微信扫码登录 pushplus.plus，复制那串 32 位 token 填进去，消息会从微信服务号推过来
 - ntfy：手机装 ntfy App，订阅一个自定义主题，填 `https://ntfy.sh/你的主题`
 - 飞书：建个只有自己的群，加群机器人，填它的 webhook 地址
 - 钉钉 / 企业微信群机器人 webhook 也支持
